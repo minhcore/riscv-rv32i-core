@@ -12,8 +12,9 @@ logic [31:0] 	PC_Out_F, PC_Out_D, PC_Out_E,
 		WD3_W, 
 		RD1_D, RD1_E, RD2_D, RD2_E, RD2_M,
 		Ex_Out_D, Ex_Out_E, 
-		B, ALU_Result_E, ALU_Result_M, ALU_Result_W, 
-		Ram_Output_M, Ram_Output_W;
+		A, B, ALU_Result_E, ALU_Result_M, ALU_Result_W, 
+		Ram_Output_M, Ram_Output_W,
+		Mux_B;
 
 logic 		WE3_D, WE3_E, WE3_M, WE3_W,  
 		ALU_Control_D, ALU_Control_E, 
@@ -25,11 +26,12 @@ logic 		WE3_D, WE3_E, WE3_M, WE3_W,
 		PC_Src;
 
 logic [1:0] 	ALU_Op, 
-		Rd_Src_D, Rd_Src_E, Rd_Src_M, Rd_Src_W;
+		Rd_Src_D, Rd_Src_E, Rd_Src_M, Rd_Src_W,
+		Forward_A, Forward_B;
 
 logic [2:0] 	Imm_Src;
 
-logic [4:0]	A3_E, A3_M, A3_W;
+logic [4:0]	A1_E, A2_E, A3_E, A3_M, A3_W;
 
 // dummy assign
 assign dummy_output = {^PC_Out_F, ^Instr_D, ^ALU_Result_W, ^RD1_D, ^RD2_D, ^Ram_Output_M};
@@ -114,6 +116,8 @@ always_ff @(posedge clk or negedge rst_n) begin
 		ALU_Control_E	<= 1'b0;
 		RD1_E		<= 32'd0;
 		RD2_E		<= 32'd0;
+		A1_E		<= 5'b00000;
+		A2_E		<= 5'b00000;
 	       	A3_E		<= 5'b00000;
 		PC_Out_E	<= 32'd0;
 		Ex_Out_E	<= 32'd0;
@@ -128,6 +132,8 @@ always_ff @(posedge clk or negedge rst_n) begin
 		ALU_Control_E	<= ALU_Control_D;
 		RD1_E		<= RD1_D;
 		RD2_E		<= RD2_D;
+		A1_E		<= Instr_D[19:15];
+		A2_E		<= Instr_D[24:20];
 		A3_E		<= Instr_D[11:7];
 		PC_Out_E	<= PC_Out_D;
 		Ex_Out_E	<= Ex_Out_D;
@@ -143,9 +149,15 @@ extend imm_ext (
 );
 
 // =================== ALU ================ //
-assign B = (ALU_Src_E) ? Ex_Out_E : RD2_E;
+assign A = 	(Forward_A == 2'b00) ? RD1_E :
+		(Forward_A == 2'b01) ? ALU_Result_M : WD3_W;
+
+assign Mux_B = 	(Forward_B == 2'b00) ? RD2_E :
+		(Forward_B == 2'b01) ? ALU_Result_M : WD3_W;
+
+assign B = (ALU_Src_E) ? Ex_Out_E : Mux_B;
 alu ALU (
-	.A		(RD1_E),
+	.A		(A),
 	.B		(B),
 	.ALU_Control	(ALU_Control_E),
 	.ALU_Result	(ALU_Result_E),
@@ -178,7 +190,7 @@ data_memory #() RAM (
 	.clk	(clk),
 	.rst_n	(rst_n),
 	.A	(ALU_Result_M),
-	.WD	(RD2_M),
+	.WD	(Mux_B),
 	.WE	(WE_M),
 	.RD	(Ram_Output_M)
 );
@@ -201,5 +213,17 @@ always_ff @(posedge clk or negedge rst_n) begin
 		PC_Plus_4_W	<= PC_Plus_4_M;
 	end
 end
+
+// =================== Hazard Unit ================ //
+hazard_unit hazard(
+	.Forward_A(Forward_A),
+	.Forward_B(Forward_B),
+	.A1_E(A1_E),
+	.A2_E(A2_E),
+	.A3_M(A3_M),
+	.A3_W(A3_W),
+	.WE3_M(WE3_M),
+	.WE3_W(WE3_W)	
+);
 
 endmodule

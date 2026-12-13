@@ -1,0 +1,35 @@
+module hazard_unit (
+	output logic [1:0]	Forward_A,
+	output logic [1:0]	Forward_B,
+	
+	input logic [4:0] 	A1_E,
+	input logic [4:0]	A2_E,
+	input logic [4:0]	A3_M,
+	input logic [4:0]	A3_W,
+	input logic		WE3_M,
+	input logic		WE3_W	
+);
+
+// Forward_A
+always_comb begin
+	if (WE3_M && (A3_M == A1_E) && (A1_E != 5'd0)) begin
+		Forward_A = 2'b01;
+	end else if (WE3_W && (A3_W == A1_E) && (A1_E != 5'd0)) begin
+		Forward_A = 2'b10;
+	end else begin
+		Forward_A = 2'b00;
+	end
+end
+
+// Forward_B
+always_comb begin
+	if (WE3_M && (A3_M == A2_E) && (A2_E != 5'd0)) begin
+		Forward_B = 2'b01;
+	end else if (WE3_W && (A3_W == A2_E) && (A2_E != 5'd0)) begin
+		Forward_B = 2'b10;
+	end else begin
+		Forward_B = 2'b00;
+	end
+end
+
+endmodule
