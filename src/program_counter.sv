@@ -3,6 +3,7 @@ module program_counter #(
 )(
 	input logic		clk,
 	input logic 		rst_n,
+	input logic		en,
 	input logic [31:0] 	PC_In,
 
 	output logic [31:0]	PC_Out
@@ -11,7 +12,7 @@ module program_counter #(
 always_ff @(posedge clk or negedge rst_n) begin
 	if (!rst_n) begin
 		PC_Out <= RESET_VECTOR;
-	end else begin
+	end else if (en) begin
 		PC_Out <= PC_In;
 	end
 end

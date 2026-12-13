@@ -1,13 +1,20 @@
 module hazard_unit (
 	output logic [1:0]	Forward_A,
 	output logic [1:0]	Forward_B,
-	
-	input logic [4:0] 	A1_E,
+	output logic 		Stall_F,
+	output logic		Stall_D,
+	output logic		Flush_E,
+
+	input logic [4:0] 	A1_D,
+	input logic [4:0]	A1_E,
+	input logic [4:0]	A2_D,
 	input logic [4:0]	A2_E,
+	input logic [4:0]	A3_E,
 	input logic [4:0]	A3_M,
 	input logic [4:0]	A3_W,
 	input logic		WE3_M,
-	input logic		WE3_W	
+	input logic		WE3_W,
+	input logic		Rd_Src_E0	
 );
 
 // Forward_A
@@ -30,6 +37,15 @@ always_comb begin
 	end else begin
 		Forward_B = 2'b00;
 	end
+end
+
+// Stall_F, Stall_D, Flush_E
+logic Stall_lw;
+always_comb begin
+	Stall_lw = Rd_Src_E0 && ((A1_D == A3_E) || (A2_D == A3_E));
+	Stall_F = Stall_lw;
+	Stall_D = Stall_lw;
+	Flush_E	= Stall_lw;
 end
 
 endmodule

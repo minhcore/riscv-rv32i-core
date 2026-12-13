@@ -23,7 +23,8 @@ logic 		WE3_D, WE3_E, WE3_M, WE3_W,
 		WE_D, WE_E, WE_M, 
 		Branch_D, Branch_E, 
 		Jump_D, Jump_E, 
-		PC_Src;
+		PC_Src,
+		Stall_F, Stall_E, Flush_E;
 
 logic [1:0] 	ALU_Op, 
 		Rd_Src_D, Rd_Src_E, Rd_Src_M, Rd_Src_W,
@@ -43,6 +44,7 @@ assign PC_In = (PC_Src) ? PC_Plus_Imm : PC_Plus_4_F;
 program_counter #() PC (
 	.clk	(clk),
 	.rst_n	(rst_n),
+	.en	(!Stall_F),
 	.PC_In  (PC_In),
 	.PC_Out	(PC_Out_F)	
 );
@@ -51,6 +53,7 @@ program_counter #() PC (
 instruction_memory #() ROM (
 	.clk	(clk),
 	.rst_n	(rst_n),
+	.en	(!Stall_D),
 	.A	(PC_Out_F),
 	.Instr	(Instr_D) // Rom already has register in its module
 );
@@ -60,7 +63,7 @@ always_ff @(posedge clk or negedge rst_n) begin
 	if (!rst_n) begin
 		PC_Out_D 	<= 32'd0;
 		PC_Plus_4_D 	<= 32'd0;
-	end else begin
+	end else if (!Stall_D) begin
 		PC_Out_D	<= PC_Out_F;
 		PC_Plus_4_D	<= PC_Plus_4_F;
 	end
@@ -107,6 +110,22 @@ alu_decoder alu_decoder (
 // =================== Pipelined Register 2 ================ //
 always_ff @(posedge clk or negedge rst_n) begin
 	if (!rst_n) begin
+		Jump_E 		<= 1'b0;
+		Branch_E	<= 1'b0;
+		ALU_Src_E	<= 2'b00;
+		Rd_Src_E	<= 2'b00;
+		WE3_E		<= 1'b0;
+		WE_E		<= 1'b0;
+		ALU_Control_E	<= 1'b0;
+		RD1_E		<= 32'd0;
+		RD2_E		<= 32'd0;
+		A1_E		<= 5'b00000;
+		A2_E		<= 5'b00000;
+	       	A3_E		<= 5'b00000;
+		PC_Out_E	<= 32'd0;
+		Ex_Out_E	<= 32'd0;
+		PC_Plus_4_E	<= 32'd0;
+	end else if (Flush_E) begin
 		Jump_E 		<= 1'b0;
 		Branch_E	<= 1'b0;
 		ALU_Src_E	<= 2'b00;
@@ -218,12 +237,19 @@ end
 hazard_unit hazard(
 	.Forward_A(Forward_A),
 	.Forward_B(Forward_B),
+	.Stall_F(Stall_F),
+	.Stall_D(Stall_D),
+	.Flush_E(Flush_E),
+	.A1_D(Instr_D[19:15]),
 	.A1_E(A1_E),
+	.A2_D(Instr_D[24:20]),
 	.A2_E(A2_E),
+	.A3_E(A3_E),
 	.A3_M(A3_M),
 	.A3_W(A3_W),
 	.WE3_M(WE3_M),
-	.WE3_W(WE3_W)	
+	.WE3_W(WE3_W),
+	.Rd_Src_E0(Rd_Src_E[0])	
 );
 
 endmodule
