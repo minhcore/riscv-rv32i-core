@@ -23,7 +23,7 @@ logic 		WE3_D, WE3_E, WE3_M, WE3_W,
 		WE_D, WE_E, WE_M, 
 		Branch_D, Branch_E, 
 		Jump_D, Jump_E, 
-		PC_Src,
+		PC_Src_E,
 		Stall_F, Stall_E, Flush_E;
 
 logic [1:0] 	ALU_Op, 
@@ -40,7 +40,7 @@ assign dummy_output = {^PC_Out_F, ^Instr_D, ^ALU_Result_W, ^RD1_D, ^RD2_D, ^Ram_
 // =================== Program Counter (PC) ================ //
 assign PC_Plus_Imm = PC_Out_E + Ex_Out_E;
 assign PC_Plus_4_F = PC_Out_F + 32'd4;
-assign PC_In = (PC_Src) ? PC_Plus_Imm : PC_Plus_4_F;
+assign PC_In = (PC_Src_E) ? PC_Plus_Imm : PC_Plus_4_F;
 program_counter #() PC (
 	.clk	(clk),
 	.rst_n	(rst_n),
