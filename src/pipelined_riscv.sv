@@ -13,7 +13,7 @@ logic [31:0] 	PC_Out_F, PC_Out_D, PC_Out_E,
 		RD1_D, RD1_E, RD2_D, RD2_E, RD2_M,
 		Ex_Out_D, Ex_Out_E, 
 		A, B, ALU_Result_E, ALU_Result_M, ALU_Result_W, 
-		Ram_Output_M, Ram_Output_W,
+		Ram_Output_W,
 		Mux_B;
 
 logic 		WE3_D, WE3_E, WE3_M, WE3_W,  
@@ -35,7 +35,7 @@ logic [2:0] 	Imm_Src;
 logic [4:0]	A1_E, A2_E, A3_E, A3_M, A3_W;
 
 // dummy assign
-assign dummy_output = {^PC_Out_F, ^Instr_D, ^ALU_Result_W, ^RD1_D, ^RD2_D, ^Ram_Output_M};
+assign dummy_output = {^PC_Out_F, ^Instr_D, ^ALU_Result_W, ^RD1_D, ^RD2_D, ^Ram_Output_W};
 
 // =================== Program Counter (PC) ================ //
 assign PC_Plus_Imm = PC_Out_E + Ex_Out_E;
@@ -198,7 +198,7 @@ always_ff @(posedge clk or negedge rst_n) begin
 		WE3_M		<= WE3_E;
 		WE_M		<= WE_E;
 		ALU_Result_M	<= ALU_Result_E;
-		RD2_M		<= RD2_E;
+		RD2_M		<= Mux_B;
 		A3_M		<= A3_E;
 		PC_Plus_4_M	<= PC_Plus_4_E;
 	end
@@ -209,9 +209,9 @@ data_memory #() RAM (
 	.clk	(clk),
 	.rst_n	(rst_n),
 	.A	(ALU_Result_M),
-	.WD	(Mux_B),
+	.WD	(RD2_M),
 	.WE	(WE_M),
-	.RD	(Ram_Output_M)
+	.RD	(Ram_Output_W)
 );
 
 // =================== Pipelined Register 4 ================ //
@@ -220,14 +220,12 @@ always_ff @(posedge clk or negedge rst_n) begin
 		Rd_Src_W	<= 2'b00;
 		WE3_W		<= 1'b0;
 		ALU_Result_W	<= 32'd0;
-		Ram_Output_W	<= 32'd0;
 		A3_W		<= 5'b00000;
 		PC_Plus_4_W	<= 32'd0;
 	end else begin
 		Rd_Src_W	<= Rd_Src_M;
 		WE3_W		<= WE3_M;
 		ALU_Result_W	<= ALU_Result_M;
-		Ram_Output_W	<= Ram_Output_M;
 		A3_W		<= A3_M;
 		PC_Plus_4_W	<= PC_Plus_4_M;
 	end
