@@ -253,7 +253,8 @@ hazard_unit hazard(
 	.WE3_M(WE3_M),
 	.WE3_W(WE3_W),
 	.Rd_Src_E0(Rd_Src_E[0]),
-	.PC_Src_E(PC_Src_E)	
+	.PC_Src_E(PC_Src_E),
+	.Jump_D(Jump_D)	
 );
 
 endmodule
