@@ -24,7 +24,7 @@ logic 		WE3_D, WE3_E, WE3_M, WE3_W,
 		Branch_D, Branch_E, 
 		Jump_D, Jump_E, 
 		PC_Src_E,
-		Stall_F, Stall_E, Flush_E;
+		Stall_F, Stall_D, Flush_E, Flush_D;
 
 logic [1:0] 	ALU_Op, 
 		Rd_Src_D, Rd_Src_E, Rd_Src_M, Rd_Src_W,
@@ -53,6 +53,7 @@ program_counter #() PC (
 instruction_memory #() ROM (
 	.clk	(clk),
 	.rst_n	(rst_n),
+	.clr	(Flush_D),
 	.en	(!Stall_D),
 	.A	(PC_Out_F),
 	.Instr	(Instr_D) // Rom already has register in its module
@@ -63,6 +64,9 @@ always_ff @(posedge clk or negedge rst_n) begin
 	if (!rst_n) begin
 		PC_Out_D 	<= 32'd0;
 		PC_Plus_4_D 	<= 32'd0;
+	end else if (Flush_D) begin
+		PC_Out_D	<= 32'd0;
+		PC_Plus_4_D	<= 32'd0;
 	end else if (!Stall_D) begin
 		PC_Out_D	<= PC_Out_F;
 		PC_Plus_4_D	<= PC_Plus_4_F;
@@ -86,7 +90,7 @@ register_file register(
 );
 
 // =================== Main Decoder ================ //
-assign PC_Src = (zero & Branch_E) | Jump_E;
+assign PC_Src_E = (zero & Branch_E) | Jump_E;
 main_decoder main_decoder (
 	.Op	(Instr_D[6:0]),
 	.Jump	(Jump_D),
@@ -237,6 +241,7 @@ hazard_unit hazard(
 	.Forward_B(Forward_B),
 	.Stall_F(Stall_F),
 	.Stall_D(Stall_D),
+	.Flush_D(Flush_D),
 	.Flush_E(Flush_E),
 	.A1_D(Instr_D[19:15]),
 	.A1_E(A1_E),
@@ -247,7 +252,8 @@ hazard_unit hazard(
 	.A3_W(A3_W),
 	.WE3_M(WE3_M),
 	.WE3_W(WE3_W),
-	.Rd_Src_E0(Rd_Src_E[0])	
+	.Rd_Src_E0(Rd_Src_E[0]),
+	.PC_Src_E(PC_Src_E)	
 );
 
 endmodule
